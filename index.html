@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Examen Matemáticas 2026 - Solución Problemas</title>
+    <style>
+        :root { --azul: #2980b9; --verde: #27ae60; --rojo: #c0392b; }
+        body { font-family: 'Segoe UI', sans-serif; background: #dfe6e9; padding: 20px; display: flex; flex-direction: column; align-items: center; margin: 0; padding-top: 100px; }
+        
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+
+        #banner-final { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; 
+            background: var(--azul); color: white; padding: 20px; text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3); z-index: 3000;
+            animation: slideDown 0.4s ease-out;
+        }
+        @keyframes slideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+
+        #stats-flotantes { position: fixed; top: 10px; display: flex; gap: 20px; z-index: 1000; }
+        .stat-box { background: white; border: 3px solid var(--azul); padding: 10px 20px; border-radius: 15px; text-align: center; min-width: 100px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .stat-val { font-size: 24px; font-weight: bold; color: var(--azul); }
+        #timer-val { color: var(--rojo); }
+
+        .config-bar { background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: flex; gap: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); align-items: center; border: 2px solid var(--azul); }
+        .minutos-input { width: 70px; height: 40px; border: 3px solid var(--azul); border-radius: 8px; text-align: center; font-size: 22px; font-weight: bold; outline: none; }
+
+        button { padding: 10px 20px; border-radius: 8px; border: 2px solid var(--azul); background: white; color: var(--azul); font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover:not(:disabled) { background: var(--azul); color: white; }
+        .btn-start { background: var(--verde); color: white; border: none; }
+        
+        .hoja { background: white; width: 980px; padding: 40px; border-radius: 4px; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+        .grid-examen { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        
+        .cuadricula { display: grid; grid-template-columns: repeat(8, 32px); grid-auto-rows: 32px; margin: 10px auto; border: 1px solid #333; width: fit-content;}
+        .celda { border: 1px solid #ccc; display: flex; align-items: center; justify-content: center; font-family: monospace; font-size: 20px; position: relative; width: 32px; height: 32px; }
+        .celda input { width: 100%; height: 100%; border: none; text-align: center; font-size: 18px; background: #fffde7; outline: none; }
+        .simbolo { position: absolute; left: -25px; font-weight: bold; font-size: 24px; }
+        .linea-h { grid-column: 1 / span 8; height: 3px; background: #000; }
+
+        .contenedor-division { display: flex; justify-content: center; margin: 20px 0; gap: 10px; }
+        .bloque-dividendo { display: grid; grid-template-columns: repeat(5, 34px); grid-auto-rows: 34px; border: 1px solid #999; }
+        .divisor-marco { border-left: 3px solid #000; border-bottom: 3px solid #000; min-width: 90px; height: 34px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 22px; }
+        .cociente-final { width: 90px; height: 34px; border: 2px solid var(--azul); text-align: center; font-size: 20px; font-weight: bold; margin-top: 4px; background: #e3f2fd; }
+
+        .card { border: 1px solid #eee; padding: 15px; border-radius: 10px; background: #fff; position: relative; }
+        .card-problema { grid-column: span 2; border-left: 5px solid var(--azul); }
+        .input-problema { width: 120px; padding: 8px; font-size: 18px; border: 2px solid var(--azul); border-radius: 5px; margin-top: 10px; }
+        .feedback { text-align: center; font-weight: bold; margin-top: 5px; min-height: 25px; }
+        .solucion-revelada { color: var(--rojo); font-size: 14px; font-weight: bold; margin-top: 5px; border-top: 1px dashed #ccc; padding-top: 5px; }
+        .bloqueado { pointer-events: none; opacity: 0.8; background: #f8f9fa; }
+
+        /* Estilos añadidos para impresión */
+        @media print {
+            #stats-flotantes, #controles, .feedback, button { display: none !important; }
+            body { padding-top: 0; }
+            .hoja { box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="banner-final">
+    <span id="banner-msg" style="font-size: 26px; font-weight: bold; margin-right: 25px;"></span>
+    <span style="font-size: 22px;">PUNTUACIÓN: <span id="banner-nota" style="background:white; color:var(--azul); padding:8px 20px; border-radius:12px; font-weight: 900;"></span></span>
+    <button onclick="location.reload()" style="margin-left:40px; background:var(--verde); color:white; border:none; padding:10px 30px; font-size:18px;">NUEVO</button>
+</div>
+
+<div id="stats-flotantes">
+    <div class="stat-box"><h3>Tiempo</h3><div id="timer-val" class="stat-val">00:00</div></div>
+    <div class="stat-box"><h3>Aciertos</h3><div id="nota-valor" class="stat-val">0 / 10</div></div>
+</div>
+
+<div class="config-bar" id="controles">
+    <strong>Nivel:</strong>
+    <button class="btn-nivel" onclick="cambiarNivel(1)">1</button>
+    <button class="btn-nivel" onclick="cambiarNivel(2)">2</button>
+    <button class="btn-nivel" onclick="cambiarNivel(3)">3</button>
+    <button class="btn-nivel" onclick="cambiarNivel(4)">4</button>
+    <strong style="margin-left:20px;">Minutos:</strong>
+    <input type="number" id="min-usuario" class="minutos-input" value="10">
+    <button class="btn-start" onclick="iniciarMision()">🚀 EMPEZAR</button>
+    <button onclick="window.print()" style="background:#8e44ad; color:white;">IMPRIMIR PDF 🖨️</button>
+</div>
+
+<div class="hoja" id="hoja-examen" style="visibility: hidden;">
+    <div id="examen" class="grid-examen"></div>
+</div>
+
+<script>
+    // Tu código JavaScript original permanece intacto
+    let correctas = {};
+    let restosCorrectos = {};
+    let nota = 0;
+    let nivelActual = 1;
+    let timer;
+    let enCurso = false;
+    let respondidas = new Set();
+
+    const r = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    function autoTab(input) {
+        if (input.value.length >= 1) {
+            const inputs = Array.from(input.closest('.cuadricula')?.querySelectorAll('input') || []);
+            const index = inputs.indexOf(input);
+            if (index > 0) inputs[index - 1].focus();
+        }
+    }
+
+    function cambiarNivel(n) {
+        if(enCurso) return;
+        nivelActual = n;
+        document.querySelectorAll('.btn-nivel').forEach((b, i) => {
+            b.style.background = (i + 1 === n) ? "var(--azul)" : "white";
+            b.style.color = (i + 1 === n) ? "white" : "var(--azul)";
+        });
+    }
+
+    function iniciarMision() {
+        const min = parseInt(document.getElementById('min-usuario').value);
+        if(!min || min <= 0) return;
+        enCurso = true;
+        respondidas.clear();
+        document.getElementById('hoja-examen').style.visibility = "visible";
+        document.querySelectorAll('.btn-nivel, .btn-start, #min-usuario').forEach(el => el.disabled = true);
+        let segundosTotal = min * 60;
+        generarTodo(nivelActual);
+        timer = setInterval(() => {
+            segundosTotal--;
+            let m = Math.floor(segundosTotal / 60), s = segundosTotal % 60;
+            document.getElementById('timer-val').innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+            if(segundosTotal <= 0) finalizar("¡TIEMPO AGOTADO!");
+        }, 1000);
+    }
+
+    function finalizar(motivo) {
+        enCurso = false;
+        clearInterval(timer);
+        document.getElementById('stats-flotantes').style.opacity = '0';
+        document.getElementById('controles').style.opacity = '0';
+        document.getElementById('banner-final').style.display = 'block';
+        document.getElementById('banner-msg').innerText = motivo;
+        document.getElementById('banner-nota').innerText = nota + " / 10";
+        
+        document.querySelectorAll('.card').forEach((card, index) => {
+            const id = index + 1;
+            card.classList.add('bloqueado');
+            const fb = document.getElementById(`fb-${id}`);
+            if(!fb.innerText.includes("✅")) {
+                let sol = `Resultado: ${correctas[id]}`;
+                if(restosCorrectos[id] !== undefined) sol += ` (Resto: ${restosCorrectos[id]})`;
+                fb.innerHTML += `<div class="solucion-revelada">${sol}</div>`;
+                card.style.border = "2px solid var(--rojo)";
+            }
+        });
+    }
+
+    function validar(id, tipo) {
+        if(!enCurso) return;
+        let valUsuario;
+        let esCorrecto = false;
+
+        if(tipo === 'div') {
+            valUsuario = parseInt(document.getElementById(`res-div-${id}`).value);
+            let celdasResto = Array.from(document.querySelectorAll(`#grid-div-${id} input`));
+            let restoDetectado = null;
+            for(let i = celdasResto.length - 1; i >= 0; i--) {
+                if(celdasResto[i].value.trim() !== "") {
+                    let filaInicio = Math.floor(i / 5) * 5;
+                    let numFila = "";
+                    for(let j=0; j<5; j++) numFila += celdasResto[filaInicio + j].value.trim();
+                    restoDetectado = parseInt(numFila);
+                    break; 
+                }
+            }
+            if(valUsuario === correctas[id] && restoDetectado === restosCorrectos[id]) esCorrecto = true;
+        } 
+        else if (tipo === 'prob') {
+            valUsuario = parseInt(document.getElementById(`res-prob-${id}`).value);
+            if(valUsuario === correctas[id]) esCorrecto = true;
+        }
+        else {
+            let s = ""; document.querySelectorAll(`.res-${id}`).forEach(i => s += i.value.trim());
+            valUsuario = parseInt(s);
+            if(valUsuario === correctas[id]) esCorrecto = true;
+        }
+
+        respondidas.add(id);
+        const card = document.getElementById(`card-${id}`);
+        const fb = document.getElementById(`fb-${id}`);
+        
+        if(esCorrecto) {
+            card.classList.add('bloqueado');
+            fb.innerHTML = "✅";
+            nota++;
+            document.getElementById('nota-valor').innerText = `${nota} / 10`;
+        } else {
+            fb.innerHTML = "❌";
+            card.classList.add('bloqueado');
+        }
+
+        if(respondidas.size === 10) finalizar("¡EXAMEN FINALIZADO!");
+    }
+
+    function renderOp(id, n, tipo) {
+        let n1 = r(Math.pow(10, n-1), Math.pow(10, n)-1), n2 = r(Math.pow(10, n-1), Math.pow(10, n)-1);
+        let n3 = (tipo==='suma') ? r(Math.pow(10, n-1), Math.pow(10, n)-1) : null;
+        if(tipo==='resta' && n1 < n2) [n1, n2] = [n2, n1];
+        correctas[id] = tipo==='suma' ? n1+n2+(n3||0) : n1-n2;
+        let html = `<div class="card" id="card-${id}"><strong>${id}. ${tipo.toUpperCase()}</strong><div class="cuadricula">`;
+        [n1, n2, n3].filter(x => x!==null).forEach((num, i) => {
+            let s = num.toString().padStart(8, ' ');
+            for(let j=0; j<8; j++) html += `<div class="celda">${(i===(n3?2:1)&&j===0)?'<span class="simbolo">'+(tipo==='suma'?'+':'-')+'</span>':''}${s[j].trim()}</div>`;
+        });
+        html += `<div class="linea-h"></div>` + Array.from({length:8}).map(() => `<div class="celda"><input type="number" class="res-${id}" oninput="autoTab(this)"></div>`).join('');
+        return html + `</div><div id="fb-${id}" class="feedback"></div><button onclick="validar(${id},'std')" style="width:100%">Validar</button></div>`;
+    }
+
+    function renderMulti(id, n) {
+        let n1 = r(Math.pow(10, n-1), Math.pow(10, n)-1), n2 = (n === 1) ? r(2, 9) : (id === 4 ? r(2, 9) * 10 : r(11, 35));
+        correctas[id] = n1 * n2;
+        let multiCifras = n2 > 9 && n2 % 10 !== 0;
+        let html = `<div class="card" id="card-${id}"><strong>${id}. MULTIPLICACIÓN</strong><div class="cuadricula">`;
+        [n1, n2].forEach((num, i) => {
+            let s = num.toString().padStart(8, ' ');
+            for(let j=0; j<8; j++) html += `<div class="celda">${(i===1&&j===0)?'<span class="simbolo">×</span>':''}${s[j].trim()}</div>`;
+        });
+        html += `<div class="linea-h"></div>`;
+        if(multiCifras) { for(let f=0; f<2; f++) for(let j=0; j<8; j++) html += `<div class="celda"><input type="text"></div>`; html += `<div class="linea-h"></div>`; }
+        for(let j=0; j<8; j++) html += `<div class="celda"><input type="number" class="res-${id}" oninput="autoTab(this)"></div>`;
+        return html + `</div><div id="fb-${id}" class="feedback"></div><button onclick="validar(${id},'std')" style="width:100%">Validar</button></div>`;
+    }
+
+    function renderDiv(id, n) {
+        let divisor = (n >= 3) ? r(11, 60) : r(2, 9);
+        let dividendo = r(Math.pow(10, n+1), Math.pow(10, n+2)-1);
+        correctas[id] = Math.floor(dividendo / divisor);
+        restosCorrectos[id] = dividendo % divisor;
+        let s = dividendo.toString();
+        let html = `<div class="card" id="card-${id}"><strong>${id}. DIVISIÓN</strong><div class="contenedor-division"><div class="bloque-dividendo" id="grid-div-${id}">`;
+        for(let i=0; i<5; i++) html += `<div class="celda" style="background:#f5f5f5; font-weight:bold;">${s[i]||""}</div>`;
+        for(let f=0; f<5; f++) for(let i=0; i<5; i++) html += `<div class="celda"><input type="text"></div>`;
+        html += `</div><div><div class="divisor-marco">${divisor}</div><input type="number" id="res-div-${id}" class="cociente-final" placeholder="Cociente"></div></div><div id="fb-${id}" class="feedback"></div><button onclick="validar(${id},'div')" style="width:100%">Validar</button></div>`;
+        return html;
+    }
+
+    function renderProb(id, n, index) {
+        let v1 = r(20, 50), v2 = r(2, 9), v3 = r(10, 25);
+        let textos = [
+            `Marta tiene ${v1} pegatinas. Si compra ${v3} más, ¿cuántas tiene en total?`,
+            `En un árbol había ${v1} pájaros. Si volaron ${v3}, ¿cuántos quedan ahora?`,
+            `Tengo ${v2} estuches con ${v3} lápices cada uno. ¿Cuántos hay en total?`
+        ];
+        if (index === 0) correctas[id] = v1 + v3;
+        else if (index === 1) correctas[id] = v1 - v3;
+        else if (index === 2) correctas[id] = v2 * v3;
+
+        return `<div class="card card-problema" id="card-${id}">
+            <strong>${id}. PROBLEMA</strong><br>${textos[index]}<br>
+            <input type="number" id="res-prob-${id}" class="input-problema" placeholder="Resultado"> 
+            <button onclick="validar(${id},'prob')">Validar</button>
+            <div id="fb-${id}" class="feedback"></div>
+        </div>`;
+    }
+
+    function generarTodo(n) {
+        const ex = document.getElementById('examen'); ex.innerHTML = "";
+        ex.innerHTML += renderOp(1, n, 'suma'); ex.innerHTML += renderOp(2, n, 'suma');
+        ex.innerHTML += renderOp(3, n, 'resta');
+        ex.innerHTML += renderMulti(4, n); ex.innerHTML += renderMulti(5, n);
+        ex.innerHTML += renderDiv(6, n); ex.innerHTML += renderDiv(7, n);
+        ex.innerHTML += renderProb(8, n, 0); ex.innerHTML += renderProb(9, n, 1); ex.innerHTML += renderProb(10, n, 2);
+    }
+    window.onload = () => cambiarNivel(1);
+</script>
+</body>
+</html>
